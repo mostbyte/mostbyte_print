@@ -28,6 +28,9 @@ class Earned {
   CashBalance? cashBalance;
   // Погашения долгов из админки; ключа нет у старых смен и старого бэка.
   DebtRepayment? debtRepayment;
+  // Несданные наличные курьеров филиала (courier_cash.outstanding); null у
+  // старого бэка.
+  double? courierCashOutstanding;
 
   Earned({
     required this.closed,
@@ -45,6 +48,7 @@ class Earned {
     this.leftForNext,
     this.cashBalance,
     this.debtRepayment,
+    this.courierCashOutstanding,
   });
 
   factory Earned.fromJson(Map<String, dynamic> json) {
@@ -93,6 +97,9 @@ class Earned {
       debtRepayment: json["debt_repayment"] is Map<String, dynamic>
           ? DebtRepayment.fromJson(json["debt_repayment"])
           : null,
+      courierCashOutstanding: json["courier_cash"] is Map
+          ? _toDoubleOrNull(json["courier_cash"]["outstanding"])
+          : null,
     );
   }
 
@@ -113,6 +120,9 @@ class Earned {
         "left_for_next": leftForNext?.toJson(),
         "cash_balance": cashBalance?.toJson(),
         "debt_repayment": debtRepayment?.toJson(),
+        "courier_cash": courierCashOutstanding == null
+            ? null
+            : {"outstanding": courierCashOutstanding},
       };
 }
 
@@ -203,6 +213,11 @@ class CashBalance {
   final double? handedOver;
   // Наличные погашения долгов, уже входят в expected; null у старого бэка.
   final double? debtRepaymentCash;
+  // Наличные курьеров: собрано в смене (вычтено из expected), сдано кассиру
+  // (прибавлено), расхождение сдачи (только справочно). null у старого бэка.
+  final double? couriersCollected;
+  final double? couriersSettled;
+  final double? couriersDiscrepancy;
 
   CashBalance({
     required this.opening,
@@ -212,6 +227,9 @@ class CashBalance {
     this.leftForNext = 0,
     this.handedOver,
     this.debtRepaymentCash,
+    this.couriersCollected,
+    this.couriersSettled,
+    this.couriersDiscrepancy,
   });
 
   factory CashBalance.fromJson(Map<String, dynamic> json) => CashBalance(
@@ -222,6 +240,9 @@ class CashBalance {
         leftForNext: (json["left_for_next"] ?? 0).toDouble(),
         handedOver: _toDoubleOrNull(json["handed_over"]),
         debtRepaymentCash: _toDoubleOrNull(json["debt_repayment_cash"]),
+        couriersCollected: _toDoubleOrNull(json["couriers_collected"]),
+        couriersSettled: _toDoubleOrNull(json["couriers_settled"]),
+        couriersDiscrepancy: _toDoubleOrNull(json["couriers_discrepancy"]),
       );
 
   Map<String, dynamic> toJson() => {
@@ -232,5 +253,8 @@ class CashBalance {
         "left_for_next": leftForNext,
         "handed_over": handedOver,
         "debt_repayment_cash": debtRepaymentCash,
+        "couriers_collected": couriersCollected,
+        "couriers_settled": couriersSettled,
+        "couriers_discrepancy": couriersDiscrepancy,
       };
 }
