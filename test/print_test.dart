@@ -47,6 +47,8 @@ Map<String, dynamic> _buildShiftData({
   Map<String, dynamic>? cashBalanceJson,
   // null: ключа debt_repayment нет (старая смена или старый бэк).
   Map<String, dynamic>? debtRepaymentJson,
+  // null: ключа courier_cash нет (старый бэк).
+  Map<String, dynamic>? courierCashJson,
 }) {
   final earned = <String, dynamic>{
     // Закрытые заказы - реально принятые деньги.
@@ -65,6 +67,7 @@ Map<String, dynamic> _buildShiftData({
   if (openingCashJson != null) earned['opening_cash'] = openingCashJson;
   if (cashBalanceJson != null) earned['cash_balance'] = cashBalanceJson;
   if (debtRepaymentJson != null) earned['debt_repayment'] = debtRepaymentJson;
+  if (courierCashJson != null) earned['courier_cash'] = courierCashJson;
   if (carriedOverJson != null) {
     // Висят с прошлых смен.
     earned['carried_over'] = carriedOverJson;
@@ -528,6 +531,61 @@ void main() {
       for (final l in lines) {
         expect(l.runes.length, lessThanOrEqualTo(32), reason: l);
       }
+    });
+
+    test('наличные курьеров: у курьеров, сдано, расхождение и долг, 58 мм',
+        () async {
+      final narrow =
+          MostbytePrint(ip: '127.0.0.1', name: 'T', paperSize: PaperSize.mm58);
+      final bytes = await narrow.generateShift(
+        shiftData: _buildShiftData(
+          cashBalanceJson: {
+            'opening': 0,
+            'expected': 150000,
+            'left_for_next': 0,
+            'couriers_collected': 999999999999,
+            'couriers_settled': 999999999999,
+            'couriers_discrepancy': 5000,
+          },
+          courierCashJson: {
+            'collected': 999999999999,
+            'settled': 999999999999,
+            'discrepancy': 5000,
+            'outstanding': 999999999999,
+          },
+        ),
+        time: '15.01.2024 18:00:00',
+      );
+      final text = receiptText(bytes);
+      final section = text.substring(text.indexOf('НАЛИЧНЫЕ В КАССЕ'),
+          text.indexOf('НЕЗАКРЫТЫЕ ЗАКАЗЫ'));
+      expect(section, contains('У курьеров: -999 999 999 999'));
+      expect(section, contains('Сдано курьер.: 999 999 999 999'));
+      expect(section, contains('Расх. курьер.: 5 000'));
+      expect(section, contains('Долг курьеров: 999 999 999 999'));
+      final lines = section
+          .split(RegExp(r'[\n\r]'))
+          .map((l) => l.replaceFirst(RegExp(r'^[^А-Яа-я]*'), ''))
+          .where((l) => l.contains('курьер'));
+      expect(lines.length, 4);
+      for (final l in lines) {
+        expect(l.runes.length, lessThanOrEqualTo(32), reason: l);
+      }
+    });
+
+    test('наличные курьеров: старый бэк и нули - строк нет', () async {
+      final bytes = await printer.generateShift(
+        shiftData: _buildShiftData(cashBalanceJson: {
+          'opening': 0,
+          'expected': 150000,
+          'left_for_next': 0,
+          'couriers_collected': 0,
+          'couriers_settled': 0,
+          'couriers_discrepancy': 0,
+        }),
+        time: '15.01.2024 18:00:00',
+      );
+      expect(receiptText(bytes), isNot(contains('курьер')));
     });
 
     test('ПОГАШЕНИЯ ДОЛГОВ: без ключа или при count 0 раздела нет', () async {

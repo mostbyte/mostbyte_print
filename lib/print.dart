@@ -495,11 +495,29 @@ class MostbytePrint {
           await line(
               "в т.ч. погаш.: ${formattedNumber(cashBalance.debtRepaymentCash!)}");
         }
+        // Наличные курьеров: собранное ещё не в кассе, сданное уже в ней.
+        // Подписи короткие: 58 мм ленты - 32 символа.
+        if ((cashBalance.couriersCollected ?? 0) > 0) {
+          await line(
+              "У курьеров: -${formattedNumber(cashBalance.couriersCollected!)}");
+        }
+        if ((cashBalance.couriersSettled ?? 0) > 0) {
+          await line(
+              "Сдано курьер.: ${formattedNumber(cashBalance.couriersSettled!)}");
+        }
+        if ((cashBalance.couriersDiscrepancy ?? 0) != 0) {
+          await line(
+              "Расх. курьер.: ${formattedNumber(cashBalance.couriersDiscrepancy!)}");
+        }
         if (cashBalance.actual != null) {
           await line("Факт: ${formattedNumber(cashBalance.actual!)}");
         }
         if (cashBalance.difference != null) {
           await line("Разница: ${formattedNumber(cashBalance.difference!)}");
+        }
+        if ((earned.courierCashOutstanding ?? 0) > 0) {
+          await line(
+              "Долг курьеров: ${formattedNumber(earned.courierCashOutstanding!)}");
         }
         await line("На размен: ${formattedNumber(cashBalance.leftForNext)}");
         if (cashBalance.handedOver != null) {
